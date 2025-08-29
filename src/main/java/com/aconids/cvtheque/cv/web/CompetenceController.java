@@ -13,7 +13,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/competences")
+@RequestMapping("/api/competences")
 @RequiredArgsConstructor
 @Validated
 public class CompetenceController {

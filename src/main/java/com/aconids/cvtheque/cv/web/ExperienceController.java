@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/experiences")
+@RequestMapping("/api/experiences")
 @RequiredArgsConstructor
 @Validated
 public class ExperienceController {
@@ -26,7 +26,7 @@ public class ExperienceController {
     public ResponseEntity<ResponseExperienceDto> create(@Valid @RequestBody RequestExperienceDto dto) {
         var out = service.create(dto);
         return ResponseEntity
-                .created(URI.create("/api/v1/experiences/" + out.id()))
+                .created(URI.create("/api/experiences/" + out.id()))
                 .body(out);
     }
 

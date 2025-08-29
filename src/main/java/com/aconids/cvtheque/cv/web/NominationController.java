@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/nominations")
+@RequestMapping("/api/nominations")
 @RequiredArgsConstructor
 @Validated
 public class NominationController {

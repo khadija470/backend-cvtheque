@@ -15,7 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/utilisateurs")
+@RequestMapping("/api/utilisateurs")
 @RequiredArgsConstructor
 @Validated
 public class UtilisateurController {
