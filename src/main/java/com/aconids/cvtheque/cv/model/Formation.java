@@ -6,7 +6,7 @@ import lombok.*;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "formation", indexes = { @Index(name = "idx_formation_user", columnList = "iduser") })
+@Table(name = "formation", indexes = { @Index(name = "idx_formation_user", columnList = "id_user") })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Formation {
 
@@ -16,7 +16,7 @@ public class Formation {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "iduser", nullable = false)
+    @JoinColumn(name = "id_user", nullable = false)
     private Utilisateur utilisateur;
 
     @Column(nullable = false) private String intitule;

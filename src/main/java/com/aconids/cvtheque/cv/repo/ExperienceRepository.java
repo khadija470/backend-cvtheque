@@ -16,10 +16,15 @@ public interface ExperienceRepository extends JpaRepository<Experience, Long> {
 
     Page<Experience> findByUtilisateurId(Long utilisateurId, Pageable pageable);
 
+    List<Experience> findByUtilisateurId(Long utilisateurId, org.springframework.data.domain.Sort sort);
+
+
     //une expérience + son user
     @EntityGraph(attributePaths = "utilisateur")
     Optional<Experience> findWithUtilisateurById(Long id);
 
+    boolean existsByUtilisateurIdAndEntrepriseIgnoreCaseAndPosteIgnoreCaseAndDateDebut(
+            Long utilisateurId, String entreprise, String poste, LocalDate dateDebut);
 
     // Suppression en masse des expériences d’un user
     @Modifying
