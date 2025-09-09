@@ -40,6 +40,11 @@ public class Utilisateur {
     @JoinColumn(name = "etat_civil_id")
     private EtatCivil etatCivil;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_service")
+    private Service service;
+
+
     @Column(name = "idservice") private Long idService;
 
     @Column(name = "prenom_contact") private String prenomContact;
