@@ -1,0 +1,29 @@
+application:
+  security:
+    enforced: true
+    sso:
+      client-id: ${SSO_CLIENT_ID:0b78F2MueC18FJKSN1ACMGmIvtQa}
+      client-secret: ${SSO_CLIENT_SECRET:Omp88OzamCZecteDCJdnDMN53Ewa}
+      iam-provider-url: ${IAM_PROVIDER_URL:https://dgid-iam.groupeidyal.com}
+      applicationUsername: ${SSO_APP_USERNAME:sivap}
+      applicationPassword: ${SSO_APP_PASSWORD:YC6%g3u+Sve3U^-E}
+      applicationRole: ${SSO_APP_ROLE:sivap_local_110425}
+      soap-services:
+        user: ${application.security.sso.iam-provider-url}/services/RemoteUserStoreManagerService
+        authorization: ${application.security.sso.iam-provider-url}/services/RemoteAuthorizationManagerService
+        application: ${application.security.sso.iam-provider-url}/services/IdentityApplicationManagementService
+      rest-services:
+        permissions: ${application.security.sso.iam-provider-url}/t/carbon.super/api/server/v1/permission-management/permissions/
+        users: ${application.security.sso.iam-provider-url}/scim2/Users/
+        groups: ${application.security.sso.iam-provider-url}/scim2/Groups/
+        roles: ${application.security.sso.iam-provider-url}/scim2/Roles/
+        users-api-v1: ${application.security.sso.iam-provider-url}/api/users/v1/
+      iamPrincipalAdmin: ${SSO_APP_PRINCIPAL_ADMIN:admin}
+    manifest:
+      permission-prefix-identifier: SVP
+      permissions:
+        SVP-01:
+          path: rechercher
+          name: Rechercher
+      synchronize: ${SYNC_MANIFEST_SSO:false}
+      repair-groups: ${REPAIR_GROUPS:false}

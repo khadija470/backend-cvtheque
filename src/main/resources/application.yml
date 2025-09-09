@@ -4,7 +4,17 @@ server:
 spring:
   application:
     name: cvtheque-backend
-
+  profiles:
+    include: security
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # On réutilise la propriété définie dans application-security.yml
+          # Issuer WSO2 (Spring déduira JWKS, algos, etc.)
+          issuer-uri: ${application.security.sso.iam-provider-url}/oauth2/token
+          # URL des clés publiques de WSO2 (JWKS)
+          jwk-set-uri: ${application.security.sso.iam-provider-url}/oauth2/jwks
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cvtheque}
     username: ${DB_USERNAME:postgres}
@@ -25,8 +35,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
         boot:
-          allow_jdbc_metadata_access: false   # ? coupe la lecture des m�tadonn�es
-
+          allow_jdbc_metadata_access: false   # ? coupe la lecture des m�tadonn�es
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 logging:
   level:
     root: INFO

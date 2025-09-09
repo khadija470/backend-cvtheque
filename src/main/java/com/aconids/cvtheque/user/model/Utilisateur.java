@@ -36,6 +36,10 @@ public class Utilisateur {
 
     private String matricule;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "etat_civil_id")
+    private EtatCivil etatCivil;
+
     @Column(name = "idservice") private Long idService;
 
     @Column(name = "prenom_contact") private String prenomContact;
