@@ -1,13 +1,11 @@
 package com.aconids.cvtheque.cv.web;
 import com.aconids.cvtheque.cv.resources.requests.RequestCompetenceDto;
 import com.aconids.cvtheque.cv.resources.responses.ResponseCompetenceDto;
-import com.aconids.cvtheque.cv.resources.responses.ResponseExperienceDto;
 import com.aconids.cvtheque.cv.services.interfaces.ICompetenceService;
 import com.aconids.cvtheque.shared.web.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;

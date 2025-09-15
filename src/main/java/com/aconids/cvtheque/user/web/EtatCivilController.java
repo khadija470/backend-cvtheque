@@ -1,5 +1,4 @@
 package com.aconids.cvtheque.user.web;
-
 import com.aconids.cvtheque.shared.web.PageResponse;
 import com.aconids.cvtheque.user.resources.requests.RequestEtatCivilDto;
 import com.aconids.cvtheque.user.resources.responses.ResponseEtatCivilDto;
@@ -7,7 +6,6 @@ import com.aconids.cvtheque.user.services.interfaces.IEtatCivilService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

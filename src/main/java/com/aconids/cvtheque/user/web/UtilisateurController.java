@@ -1,5 +1,4 @@
 package com.aconids.cvtheque.user.web;
-
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
 import com.aconids.cvtheque.shared.web.PageResponse;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurDto;
@@ -7,12 +6,10 @@ import com.aconids.cvtheque.user.services.interfaces.IUtilisateurService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
 import java.net.URI;
 
 @RestController
