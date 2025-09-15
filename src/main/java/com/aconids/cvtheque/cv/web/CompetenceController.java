@@ -1,7 +1,9 @@
 package com.aconids.cvtheque.cv.web;
 import com.aconids.cvtheque.cv.resources.requests.RequestCompetenceDto;
 import com.aconids.cvtheque.cv.resources.responses.ResponseCompetenceDto;
+import com.aconids.cvtheque.cv.resources.responses.ResponseExperienceDto;
 import com.aconids.cvtheque.cv.services.interfaces.ICompetenceService;
+import com.aconids.cvtheque.shared.web.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -33,11 +35,12 @@ public class CompetenceController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ResponseCompetenceDto>> listByUtilisateur(
+    public ResponseEntity<PageResponse<ResponseCompetenceDto>> listByUtilisateur(
             @RequestParam Long utilisateurId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) int size) {
-        return ResponseEntity.ok(service.listByUtilisateur(utilisateurId, page, size));
+            var p = service.listByUtilisateur(utilisateurId, page, size);
+            return ResponseEntity.ok(PageResponse.of(p));
     }
 
     @PutMapping("/{id}")

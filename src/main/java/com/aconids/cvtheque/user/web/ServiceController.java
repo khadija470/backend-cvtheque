@@ -1,4 +1,5 @@
 package com.aconids.cvtheque.user.web;
+import com.aconids.cvtheque.shared.web.PageResponse;
 import com.aconids.cvtheque.user.resources.requests.RequestServiceDto;
 import com.aconids.cvtheque.user.resources.responses.*;
 import com.aconids.cvtheque.user.services.interfaces.IService;
@@ -33,9 +34,10 @@ public class ServiceController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ResponseServiceDto>> list(@RequestParam(defaultValue = "0") @Min(0) int page,
-                                                         @RequestParam(defaultValue = "10") @Min(1) int size) {
-        return ResponseEntity.ok(service.list(page, size));
+    public ResponseEntity<PageResponse<ResponseServiceDto>> list(@RequestParam(defaultValue = "0") @Min(0) int page,
+                                                                 @RequestParam(defaultValue = "10") @Min(1) int size) {
+        var p = service.list(page, size);
+        return ResponseEntity.ok(PageResponse.of(p));
     }
 
     @DeleteMapping("/{id}")

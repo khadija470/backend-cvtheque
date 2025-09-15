@@ -1,6 +1,7 @@
 package com.aconids.cvtheque.user.web;
 
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
+import com.aconids.cvtheque.shared.web.PageResponse;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurDto;
 import com.aconids.cvtheque.user.services.interfaces.IUtilisateurService;
 import jakarta.validation.Valid;
@@ -31,9 +32,10 @@ public class UtilisateurController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ResponseUtilisateurDto>> listAll(
+    public ResponseEntity<PageResponse<ResponseUtilisateurDto>> listAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) int size) {
-        return ResponseEntity.ok(service.listAll(page, size));
+        var p = service.listAll(page, size);
+        return ResponseEntity.ok(PageResponse.of(p));
     }
 }
