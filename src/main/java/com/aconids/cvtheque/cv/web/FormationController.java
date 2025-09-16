@@ -1,12 +1,11 @@
 package com.aconids.cvtheque.cv.web;
-
 import com.aconids.cvtheque.cv.resources.requests.RequestFormationDto;
 import com.aconids.cvtheque.cv.resources.responses.ResponseFormationDto;
 import com.aconids.cvtheque.cv.services.interfaces.IFormationService;
+import com.aconids.cvtheque.shared.web.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -35,11 +34,12 @@ public class FormationController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<ResponseFormationDto>> listByUtilisateur(
+    public ResponseEntity<PageResponse<ResponseFormationDto>> listByUtilisateur(
             @RequestParam Long utilisateurId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) int size) {
-        return ResponseEntity.ok(service.listByUtilisateur(utilisateurId, page, size));
+            var p = service.listByUtilisateur(utilisateurId, page, size);
+            return ResponseEntity.ok(PageResponse.of(p));
     }
 
     @PutMapping("/{id}")
