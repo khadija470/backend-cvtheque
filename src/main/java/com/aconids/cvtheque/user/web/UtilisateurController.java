@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.aconids.cvtheque.profiles.resources.responses.ProfilePageResponse;
 
 import java.net.URI;
 
@@ -35,5 +36,24 @@ public class UtilisateurController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) int size) {
         return ResponseEntity.ok(service.listAll(page, size));
+    }
+
+    @GetMapping("/profiles")
+    public ResponseEntity<ProfilePageResponse> listAllProfiles(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "6") @Min(1) int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) String experience,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String education,
+            @RequestParam(required = false) String age,
+            @RequestParam(required = false) String skills,
+            @RequestParam(required = false) String role,
+            @RequestParam(defaultValue = "relevance") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortOrder) {
+
+
+        return ResponseEntity.ok(service.filterProfiles(page,size,search,department,experience,location,education,age,skills,role,sortBy,sortOrder));
     }
 }
