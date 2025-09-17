@@ -12,7 +12,7 @@ spring:
         jwt:
           # On réutilise la propriété définie dans application-security.yml
           # Issuer WSO2 (Spring déduira JWKS, algos, etc.)
-          issuer-uri: ${application.security.sso.iam-provider-url}/oauth2/token
+#           issuer-uri: ${application.security.sso.iam-provider-url}/oauth2/token
           # URL des clés publiques de WSO2 (JWKS)
           jwk-set-uri: ${application.security.sso.iam-provider-url}/oauth2/jwks
   datasource:
@@ -50,3 +50,6 @@ logging:
     org.hibernate: WARN
     org.hibernate.engine.jdbc.env.internal: ERROR
     com.zaxxer.hikari: WARN
+    org:
+      springframework:
+        security: DEBUG
