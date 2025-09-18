@@ -1,6 +1,7 @@
 package com.aconids.cvtheque.user.web;
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurDto;
+import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurUpdateDto;
 import com.aconids.cvtheque.user.services.interfaces.IUtilisateurService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,10 @@ public class UtilisateurController {
         service.activateOrdeactivate(matricule,enabled);
         return ResponseEntity.noContent().build();
     }
-
+    @PutMapping("/{matricule}")
+    public ResponseEntity<ResponseUtilisateurDto> update(
+            @RequestBody @Valid RequestUtilisateurUpdateDto body) {
+        return ResponseEntity.ok(service.update(body));
+    }
 
 }

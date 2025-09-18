@@ -100,14 +100,6 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         if (!current.getEmail().equalsIgnoreCase(newEmail) && repo.existsByEmailIgnoreCase(newEmail))
             throw new DomainException("utilisateur.duplicate.email");
         iam.updateUserAttributes(current.getMatricule(), dto.prenom(), dto.nom(), newEmail, dto.telephone());
-
-        //changement/ajout de rôle
-        if (dto.roleName() != null && !dto.roleName().isBlank()) {
-            try {
-                iam.addUserToRole(current.getMatricule(), dto.roleName());
-            } catch (DomainException ignored) {
-            }
-        }
         // DB
         current.setPrenom(dto.prenom());
         current.setNom(dto.nom());
