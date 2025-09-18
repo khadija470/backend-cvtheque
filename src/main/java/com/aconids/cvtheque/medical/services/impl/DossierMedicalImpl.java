@@ -28,7 +28,7 @@ public class DossierMedicalImpl implements IDossierMedicalService {
         log.info("Création d'un dossier médical pour l'utilisateur {}", createDTO.requestUtilisateurDto());
 
         // Vérifier si l'utilisateur a déjà un dossier médical
-        if (dossierMedicalRepository.existsDossierMedicalByTelephoneUrgence(createDTO.telephoneUrgence())) throw new DomainException("L'utilisateur possède déjà un dossier médical");
+        if (dossierMedicalRepository.existsDossierMedicalByTelephoneUrgence(createDTO.telephoneUrgence())) throw new DomainException("dossier.medical.notFound");
 
 
         DossierMedical entity = dossierMedicalMapper.toEntity(createDTO);
@@ -42,7 +42,7 @@ public class DossierMedicalImpl implements IDossierMedicalService {
     public ResponseDossierMedicalDTO getDossierById(Long id) {
         log.info("Récupération du dossier médical avec l'ID: {}", id);
 
-        DossierMedical entity = dossierMedicalRepository.findByIdWithDetails(id).orElseThrow(() -> new DomainException("Dossier médical non trouvé avec l'ID: " + id));
+        DossierMedical entity = dossierMedicalRepository.findByIdWithDetails(id).orElseThrow(() -> new DomainException("dossier.medical.notFound" + id));
 
         return dossierMedicalMapper.toDTO(entity);
     }
@@ -52,7 +52,7 @@ public class DossierMedicalImpl implements IDossierMedicalService {
         log.info("Récupération du dossier médical pour l'utilisateur: {}", userId);
 
         DossierMedical entity = dossierMedicalRepository.findByIdUserWithDetails(userId)
-                .orElseThrow(() -> new DomainException("Aucun dossier médical trouvé pour l'utilisateur: " + userId));
+                .orElseThrow(() -> new DomainException("dossier.medical.notFound" + userId));
 
         return dossierMedicalMapper.toDTO(entity);
     }
@@ -70,7 +70,7 @@ public class DossierMedicalImpl implements IDossierMedicalService {
         log.info("Mise à jour du dossier médical avec l'ID: {}", id);
 
         DossierMedical entity = dossierMedicalRepository.findById(id)
-                .orElseThrow(() -> new DomainException("Dossier médical non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new DomainException("dossier.medical.notFound" + id));
 
         dossierMedicalMapper.updateEntity(entity, updateDTO);
         DossierMedical savedEntity = dossierMedicalRepository.save(entity);
@@ -82,7 +82,7 @@ public class DossierMedicalImpl implements IDossierMedicalService {
     public void deleteDossier(Long id) {
         log.info("Suppression du dossier médical avec l'ID: {}", id);
 
-        if (!dossierMedicalRepository.existsById(id)) throw new DomainException("Dossier médical non trouvé avec l'ID: " + id);
+        if (!dossierMedicalRepository.existsById(id)) throw new DomainException("dossier.medical.notFound" + id);
 
         dossierMedicalRepository.deleteById(id);
         log.info("Dossier médical supprimé avec succès");

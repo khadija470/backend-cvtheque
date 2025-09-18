@@ -31,14 +31,14 @@ public class MedicamentImpl implements IMedicamentService {
         log.info("Création d'un médicament pour le dossier {}", createDTO.requestDossierMedicalDTO());
 
         // Vérifier que le dossier médical existe
-        if (!dossierMedicalRepository.existsDossierMedicalByTelephoneUrgence(createDTO.requestDossierMedicalDTO().telephoneUrgence())) {
-            throw new DomainException("Dossier médical non trouvé avec l'ID: " + createDTO.requestDossierMedicalDTO().telephoneUrgence());
-        }
+        if (!dossierMedicalRepository.existsDossierMedicalByTelephoneUrgence(createDTO.requestDossierMedicalDTO().telephoneUrgence())) throw new DomainException("medicament.dossier.notFound", createDTO.requestDossierMedicalDTO().telephoneUrgence());
 
         Medicament entity = dossierMedicalMapper.medicamentToEntity(createDTO);
         Medicament savedEntity = medicamentRepository.save(entity);
 
         log.info("Médicament créé avec l'ID: {}", savedEntity.getIdMedicament());
+        log.info("medicament.created");
+
         return dossierMedicalMapper.medicamentToDTO(savedEntity);
     }
 
@@ -47,7 +47,7 @@ public class MedicamentImpl implements IMedicamentService {
         log.info("Récupération du médicament avec l'ID: {}", id);
 
         Medicament entity = medicamentRepository.findById(id)
-                .orElseThrow(() -> new DomainException("Médicament non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new DomainException("medicament.notFound", id));
 
         return dossierMedicalMapper.medicamentToDTO(entity);
     }
@@ -55,6 +55,10 @@ public class MedicamentImpl implements IMedicamentService {
     @Transactional(readOnly = true)
     public List<ResponseMedicamentDTO> getMedicamentsByDossier(Long idDossier) {
         log.info("Récupération des médicaments pour le dossier: {}", idDossier);
+
+        // Vérifier que le dossier existe
+        if (!dossierMedicalRepository.existsById(idDossier)) throw new DomainException("dossier.medical.notFound", idDossier);
+
 
         return medicamentRepository.findById(idDossier).stream()
                 .map(dossierMedicalMapper::medicamentToDTO)
@@ -65,6 +69,16 @@ public class MedicamentImpl implements IMedicamentService {
     public List<ResponseMedicamentDTO> searchMedicaments(Long idDossier, String keyword) {
         log.info("Recherche de médicaments pour le dossier {} avec le mot-clé: {}", idDossier, keyword);
 
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new DomainException("validation.field.required", "keyword");
+        }
+
+        // Vérifier que le dossier existe
+        if (!dossierMedicalRepository.existsById(idDossier)) {
+            throw new DomainException("dossier.medical.notFound", idDossier);
+        }
+
+
         return medicamentRepository.findByIdDossierAndDescriptionContaining(idDossier, keyword).stream()
                 .map(dossierMedicalMapper::medicamentToDTO)
                 .collect(Collectors.toList());
@@ -74,7 +88,7 @@ public class MedicamentImpl implements IMedicamentService {
         log.info("Mise à jour du médicament avec l'ID: {}", id);
 
         Medicament entity = medicamentRepository.findById(id)
-                .orElseThrow(() -> new DomainException("Médicament non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new DomainException("medicament.notFound" + id));
 
         dossierMedicalMapper.updateMedicamentEntity(entity, updateDTO);
         Medicament savedEntity = medicamentRepository.save(entity);
@@ -87,7 +101,7 @@ public class MedicamentImpl implements IMedicamentService {
         log.info("Suppression du médicament avec l'ID: {}", id);
 
         if (!medicamentRepository.existsById(id)) {
-            throw new DomainException("Médicament non trouvé avec l'ID: " + id);
+            throw new DomainException("medicament.notFound" + id);
         }
 
         medicamentRepository.deleteById(id);
