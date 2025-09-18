@@ -1,58 +1,101 @@
 package com.aconids.cvtheque.medical.services.impl;
 
+
 import com.aconids.cvtheque.common.DomainException;
-import com.aconids.cvtheque.medical.mappers.StatutConditionMapper;
-import com.aconids.cvtheque.medical.model.StatutCondition;
-import com.aconids.cvtheque.medical.repo.StatutConditionRepository;
-import com.aconids.cvtheque.medical.resources.requests.RequestStatutConditionDto;
-import com.aconids.cvtheque.medical.resources.responses.ResponseStatutConditionDto;
-import com.aconids.cvtheque.medical.services.interfaces.IStatutConditionService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
+import com.aconids.cvtheque.medical.resources.requests.RequestMedicamentDTO;
+import com.aconids.cvtheque.medical.resources.responses.ResponseMedicamentDTO;
+import com.aconids.cvtheque.medical.services.interfaces.IMedicamentService;
+import com.aconids.cvtheque.medical.repo.DossierMedicalRepository;
+import com.aconids.cvtheque.medical.mappers.DossierMedicalMapper;
 import org.springframework.transaction.annotation.Transactional;
+import com.aconids.cvtheque.medical.repo.MedicamentRepository;
+import com.aconids.cvtheque.medical.model.Medicament;
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
-public class MedicamentImpl implements IStatutConditionService {
+@Slf4j
+public class MedicamentImpl implements IMedicamentService {
 
-    private final StatutConditionRepository repo;
-    private final StatutConditionMapper mapper;
+    private final MedicamentRepository medicamentRepository;
+    private final DossierMedicalRepository dossierMedicalRepository;
+    private final DossierMedicalMapper dossierMedicalMapper;
 
-    @Override @Transactional
-    public ResponseStatutConditionDto create(RequestStatutConditionDto dto) {
-        if (repo.existsByCodeIgnoreCase(dto.code())) throw new DomainException("statut_condition.duplicate");
-        StatutCondition e = mapper.toEntity(dto);
-        return mapper.toResponse(repo.save(e));
+    public ResponseMedicamentDTO createMedicament(RequestMedicamentDTO createDTO) {
+        log.info("Création d'un médicament pour le dossier {}", createDTO.requestDossierMedicalDTO());
+
+        // Vérifier que le dossier médical existe
+        if (!dossierMedicalRepository.existsDossierMedicalByTelephoneUrgence(createDTO.requestDossierMedicalDTO().telephoneUrgence())) {
+            throw new DomainException("Dossier médical non trouvé avec l'ID: " + createDTO.requestDossierMedicalDTO().telephoneUrgence());
+        }
+
+        Medicament entity = dossierMedicalMapper.medicamentToEntity(createDTO);
+        Medicament savedEntity = medicamentRepository.save(entity);
+
+        log.info("Médicament créé avec l'ID: {}", savedEntity.getIdMedicament());
+        return dossierMedicalMapper.medicamentToDTO(savedEntity);
     }
 
-    @Override @Transactional
-    public ResponseStatutConditionDto update(Long id, RequestStatutConditionDto dto) {
-        var current = repo.findById(id).orElseThrow(() -> new DomainException("statut_condition.notFound"));
-        if (!current.getCode().equalsIgnoreCase(dto.code()) && repo.existsByCodeIgnoreCase(dto.code()))
-            throw new DomainException("statut_condition.duplicate");
-        mapper.update(dto, current);
-        return mapper.toResponse(repo.save(current));
+    @Transactional(readOnly = true)
+    public ResponseMedicamentDTO getMedicamentById(Long id) {
+        log.info("Récupération du médicament avec l'ID: {}", id);
+
+        Medicament entity = medicamentRepository.findById(id)
+                .orElseThrow(() -> new DomainException("Médicament non trouvé avec l'ID: " + id));
+
+        return dossierMedicalMapper.medicamentToDTO(entity);
     }
 
-    @Override @Transactional
-    public void delete(Long id) {
-        if (!repo.existsById(id)) throw new DomainException("statut_condition.notFound");
-        repo.deleteById(id);
+    @Transactional(readOnly = true)
+    public List<ResponseMedicamentDTO> getMedicamentsByDossier(Long idDossier) {
+        log.info("Récupération des médicaments pour le dossier: {}", idDossier);
+
+        return medicamentRepository.findById(idDossier).stream()
+                .map(dossierMedicalMapper::medicamentToDTO)
+                .collect(Collectors.toList());
     }
 
-    @Override @Transactional(readOnly = true)
-    public ResponseStatutConditionDto getById(Long id) {
-        var e = repo.findById(id).orElseThrow(() -> new DomainException("statut_condition.notFound"));
-        return mapper.toResponse(e);
+    @Transactional(readOnly = true)
+    public List<ResponseMedicamentDTO> searchMedicaments(Long idDossier, String keyword) {
+        log.info("Recherche de médicaments pour le dossier {} avec le mot-clé: {}", idDossier, keyword);
+
+        return medicamentRepository.findByIdDossierAndDescriptionContaining(idDossier, keyword).stream()
+                .map(dossierMedicalMapper::medicamentToDTO)
+                .collect(Collectors.toList());
     }
 
-    @Override @Transactional(readOnly = true)
-    public Page<ResponseStatutConditionDto> list(int page, int size) {
-        var pageable = PageRequest.of(Math.max(0,page), Math.max(1,size), Sort.by("code").ascending());
-        return repo.findAll(pageable).map(mapper::toResponse);
+    public ResponseMedicamentDTO updateMedicament(Long id, RequestMedicamentDTO updateDTO) {
+        log.info("Mise à jour du médicament avec l'ID: {}", id);
+
+        Medicament entity = medicamentRepository.findById(id)
+                .orElseThrow(() -> new DomainException("Médicament non trouvé avec l'ID: " + id));
+
+        dossierMedicalMapper.updateMedicamentEntity(entity, updateDTO);
+        Medicament savedEntity = medicamentRepository.save(entity);
+
+        log.info("Médicament mis à jour avec succès");
+        return dossierMedicalMapper.medicamentToDTO(savedEntity);
     }
 
+    public void deleteMedicament(Long id) {
+        log.info("Suppression du médicament avec l'ID: {}", id);
+
+        if (!medicamentRepository.existsById(id)) {
+            throw new DomainException("Médicament non trouvé avec l'ID: " + id);
+        }
+
+        medicamentRepository.deleteById(id);
+        log.info("Médicament supprimé avec succès");
+    }
+
+    @Transactional(readOnly = true)
+    public Long countMedicamentsByDossier(Long idDossier) {
+        return medicamentRepository.countByIdDossier(idDossier);
+    }
 }
