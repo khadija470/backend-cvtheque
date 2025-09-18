@@ -15,32 +15,33 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class StatutConditionController {
 
-    private final IStatutConditionService service;
+
+    private final IStatutConditionService iStatutConditionService;
 
     @PostMapping
     public ResponseEntity<ResponseStatutConditionDto> create(@Valid @RequestBody RequestStatutConditionDto dto) {
-        return ResponseEntity.ok(service.create(dto));
+        return ResponseEntity.ok(iStatutConditionService.create(dto));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ResponseStatutConditionDto> update(@PathVariable Long id, @Valid @RequestBody RequestStatutConditionDto dto) {
-        return ResponseEntity.ok(service.update(id, dto));
+        return ResponseEntity.ok(iStatutConditionService.update(id, dto));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ResponseStatutConditionDto> get(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getById(id));
+        return ResponseEntity.ok(iStatutConditionService.getById(id));
     }
 
     @GetMapping
     public ResponseEntity<Page<ResponseStatutConditionDto>> list(@RequestParam(defaultValue = "0") @Min(0) int page,
                                                            @RequestParam(defaultValue = "10") @Min(1) int size) {
-        return ResponseEntity.ok(service.list(page, size));
+        return ResponseEntity.ok(iStatutConditionService.list(page, size));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
+        iStatutConditionService.delete(id);
         return ResponseEntity.noContent().build();
     }
 

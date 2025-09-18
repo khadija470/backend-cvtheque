@@ -54,3 +54,4 @@
 -- INSERT INTO public.etat_civil(
 --     code, description)
 -- VALUES ( 2, 'CODE 2');
+-- ALTER TABLE dossier_medical DROP CONSTRAINT fkrqnoje1f2l2fk6x9tjbs21886;
