@@ -23,7 +23,7 @@ public class UtilisateurController {
     @PostMapping("/{matricule}/status")
     public ResponseEntity<Void> activateOrdeactivate(@PathVariable String matricule,@RequestParam boolean enabled) {
         service.activateOrdeactivate(matricule,enabled);
-        return ResponseEntity.noContent().build(); // 204
+        return ResponseEntity.noContent().build();
     }
 
 

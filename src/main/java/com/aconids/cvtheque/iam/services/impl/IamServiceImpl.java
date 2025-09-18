@@ -229,4 +229,36 @@ public class IamServiceImpl implements IamService {
             iamRestTemplate.delete(usersUrl() + "/" + id);
         } catch (Exception ignored) {}
     }
+
+    @Override
+    public void updateUserAttributes(String username, String prenom, String nom,
+                                     String email, String telephone) {
+        String userId = findUserIdByUsername(username)
+                .orElseThrow(() -> new DomainException("iam.user.notFound", username));
+
+        String url = usersUrl() + "/" + userId;
+
+        Map<String, Object> name = Map.of("givenName", prenom, "familyName", nom);
+
+        Map<String, Object> op = new LinkedHashMap<>();
+        op.put("op", "replace");
+        op.put("value", Map.of(
+                "name", name,
+                "emails", List.of(Map.of("value", email)),
+                "phoneNumbers", List.of(Map.of("value", telephone))
+        ));
+
+        Map<String, Object> patch = new LinkedHashMap<>();
+        patch.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"));
+        patch.put("Operations", List.of(op));
+
+        try {
+            iamRestTemplate.exchange(url, HttpMethod.PATCH,
+                    new HttpEntity<>(patch, scimHeaders()), Void.class);
+        } catch (HttpClientErrorException e) {
+            throw new DomainException("iam.user.update.failed", e.getResponseBodyAsString());
+        } catch (Exception e) {
+            throw new DomainException("iam.user.update.failed");
+        }
+    }
 }

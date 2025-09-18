@@ -25,5 +25,6 @@ public interface IamService {
     /** Supprime un utilisateur côté IAM/SCIM par id. */
     void deleteRemoteUserById(String id);
 
-
+    public void updateUserAttributes(String username, String prenom, String nom,
+                                     String email, String telephone);
 }

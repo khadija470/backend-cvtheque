@@ -7,6 +7,7 @@ import com.aconids.cvtheque.iam.services.interfaces.IamService;
 import com.aconids.cvtheque.user.model.Utilisateur;
 import com.aconids.cvtheque.user.repo.UtilisateurRepository;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurDto;
+import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurUpdateDto;
 import com.aconids.cvtheque.user.services.interfaces.IUtilisateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -75,6 +76,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     }
 
     @Override
+    @Transactional
     public void activateOrdeactivate(String matricule,boolean enabled) {
         iam.setEnabled(matricule, enabled);
         repo.findByMatricule(matricule).ifPresent(u -> {
@@ -83,11 +85,47 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
             try {
                 repo.save(u);
             } catch (Exception e) {
-                // rollback IAM best-effort
+                // rollback IAM
                 try { iam.setEnabled(matricule, before); } catch (Exception ignored) {}
                 throw new DomainException("utilisateur.status.update.failed");
             }
         });
+    }
+
+    @Override
+    @Transactional
+    public ResponseUtilisateurDto update(RequestUtilisateurUpdateDto dto) {
+        Utilisateur current = repo.findById(dto.id()).orElseThrow(() -> new DomainException("utilisateur.notFound"));
+        String newEmail = dto.email().toLowerCase();
+        if (!current.getEmail().equalsIgnoreCase(newEmail) && repo.existsByEmailIgnoreCase(newEmail))
+            throw new DomainException("utilisateur.duplicate.email");
+        iam.updateUserAttributes(current.getMatricule(), dto.prenom(), dto.nom(), newEmail, dto.telephone());
+
+        //changement/ajout de rôle
+        if (dto.roleName() != null && !dto.roleName().isBlank()) {
+            try {
+                iam.addUserToRole(current.getMatricule(), dto.roleName());
+            } catch (DomainException ignored) {
+            }
+        }
+        // DB
+        current.setPrenom(dto.prenom());
+        current.setNom(dto.nom());
+        current.setEmail(newEmail);
+        current.setTelephone(dto.telephone());
+        current.setIdService(dto.idService());
+        current.setDateNaissance(dto.dateNaissance());
+        Utilisateur saved = repo.save(current);
+        return new ResponseUtilisateurDto(
+                saved.getId(),
+                saved.getPrenom(),
+                saved.getNom(),
+                saved.getEmail(),
+                saved.getTelephone(),
+                saved.getMatricule(),
+                dto.roleName()
+        );
+
     }
 
 }
