@@ -12,4 +12,6 @@ public interface IUtilisateurService {
 
     public ResponseUtilisateurDto update(RequestUtilisateurUpdateDto dto);
 
+    ResponseUtilisateurDto getProfile();
+
 }

@@ -26,6 +26,12 @@ public class UtilisateurController {
         service.activateOrdeactivate(matricule,enabled);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/profile")
+    public ResponseEntity<ResponseUtilisateurDto> me() {
+        return ResponseEntity.ok(service.getProfile());
+    }
+
     @PutMapping("/{matricule}")
     public ResponseEntity<ResponseUtilisateurDto> update(
             @RequestBody @Valid RequestUtilisateurUpdateDto body) {
