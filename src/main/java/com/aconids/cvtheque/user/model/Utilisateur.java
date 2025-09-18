@@ -23,6 +23,10 @@ public class Utilisateur {
     @Column(nullable = false) private String prenom;
     @Column(nullable = false) private String nom;
     @Column(name = "date_naissance") private LocalDate dateNaissance;
+
+    @Column(name = "actif", nullable = true)
+    private boolean actif;
+
     private String nationalite;
 
     @Column(name = "etat_civil")

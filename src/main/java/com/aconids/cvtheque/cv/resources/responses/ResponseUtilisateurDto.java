@@ -6,6 +6,7 @@ public record ResponseUtilisateurDto(
         String nom,
         String email,
         String telephone,
-        String adresse,
-        String matricule
+//        String adresse,
+        String matricule,
+        String roleName
 ) { }

@@ -1,0 +1,29 @@
+package com.aconids.cvtheque.iam.services.interfaces;
+
+import java.util.Optional;
+
+public interface IamService {
+
+    /** Crée un utilisateur côté IAM/SCIM et retourne son id SCIM. */
+    String createRemoteUser(String matricule, String prenom, String nom, String email, String telephone);
+
+    /** Recherche l'id SCIM d’un utilisateur par son username (matricule). */
+    Optional<String> findUserIdByUsername(String username);
+
+    void setAccountDisabled(String username, boolean disabled);
+
+    void setEnabled(String username, boolean enabled);
+    /** Recherche l'id SCIM d’un groupe (rôle) par son displayName. */
+    Optional<String> findGroupIdByDisplayName(String roleDisplay);
+
+    /** Ajoute un utilisateur à un rôle (groupe SCIM). */
+    void addUserToRole(String username, String roleDisplay);
+
+    /** Retire un utilisateur d’un rôle (groupe SCIM). */
+    void removeUserFromRole(String username, String roleDisplay);
+
+    /** Supprime un utilisateur côté IAM/SCIM par id. */
+    void deleteRemoteUserById(String id);
+
+
+}
