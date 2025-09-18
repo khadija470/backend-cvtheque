@@ -22,7 +22,6 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
 
     private final UtilisateurRepository repo;
     private final UtilisateurMapper mapper;
-    //private final IamScimClient iam;
     private final IamService iam;
 
     @Override

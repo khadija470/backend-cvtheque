@@ -28,7 +28,7 @@ public class UtilisateurController {
     }
 
     @GetMapping("/profile")
-    public ResponseEntity<ResponseUtilisateurDto> me() {
+    public ResponseEntity<ResponseUtilisateurDto> getUserConnected() {
         return ResponseEntity.ok(service.getProfile());
     }
 
