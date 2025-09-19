@@ -20,10 +20,52 @@ application:
         users-api-v1: ${application.security.sso.iam-provider-url}/api/users/v1/
       iamPrincipalAdmin: ${SSO_APP_PRINCIPAL_ADMIN:admin}
     manifest:
-      permission-prefix-identifier: SVP
+      permission-prefix-identifier: CVT
       permissions:
-        SVP-01:
-          path: rechercher
-          name: Rechercher
+        CVT-01:
+          path: administration/utilisateurs/ajouter
+          name: Administration/Utilisateurs/Ajouter
+        CVT-02:
+          path: administration/utilisateurs/activer
+          name: Administration/Utilisateurs/Activer
+        CVT-03:
+          path: administration/utilisateurs/modifier
+          name: Administration/Utilisateurs/Modifier
+        CVT-04:
+          path: administration/utilisateurs/rechercher
+          name: Administration/Utilisateurs/Rechercher
+        CVT-05:
+          path: administration/utilisateurs/visualiser-les-details
+          name: Administration/Utilisateurs/Visualiser les détails
+        CVT-06:
+          path: administration/roles/ajouter
+          name: Administration/Rôles/Ajouter
+        CVT-07:
+          path: administration/roles/rechercher
+          name: Administration/Rôles/Rechercher
+        CVT-08:
+          path: administration/roles/modifier
+          name: Administration/Rôles/Modifier
+        CVT-09:
+          path: administration/roles/supprimer
+          name: Administration/Rôles/Supprimer
+        CVT-10:
+          path: administration/roles/assigner-ou-revoquer-des-permissions
+          name: Administration/Rôles/Assigner ou Révoquer des permissions
+        CVT-11:
+          path: parametrage/service/ajouter-un-nouveau-service
+          name: Parametrage/Service/Ajouter un nouveau service
+        CVT-12:
+          path: parametrage/service/modifier-un-service
+          name: Parametrage/Service/Modifier un service
+        CVT-13:
+          path: parametrage/service/visualiser-les-details-d-un-service
+          name: Parametrage/Service/Visualiser les Détails d’un service
+        CVT-14:
+          path: parametrage/service/supprimer un service
+          name: Parametrage/Service/Supprimer un service
+        CVT-15:
+          path: parametrage/service/lister-les-services
+          name: Parametrage/Service/Lister les services
       synchronize: ${SYNC_MANIFEST_SSO:false}
       repair-groups: ${REPAIR_GROUPS:false}

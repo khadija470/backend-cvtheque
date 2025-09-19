@@ -10,7 +10,8 @@ import java.util.List;
 public record RequestUtilisateurDto(
         @NotBlank String matricule,
         @NotBlank String telephone,
-        Long idService,
+        @NotBlank Long idService,
+        Long idEtatCivil,
         @NotBlank String roleName,
         LocalDate dateNaissance,
         @NotBlank String prenom,

@@ -7,6 +7,7 @@ public record RequestUtilisateurUpdateDto(
         String email,
         String telephone,
         Long idService,
+        Long idEtatCivil,
         Long id,
         LocalDate dateNaissance,
         String roleName

@@ -29,9 +29,6 @@ public class Utilisateur {
 
     private String nationalite;
 
-    @Column(name = "etat_civil")
-    private Long etatCivilId;
-
     @Column(name = "nbr_enfants") private Integer nombreEnfants;
 
     @Column(nullable = false, unique = true) private String email;
@@ -47,9 +44,6 @@ public class Utilisateur {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_service")
     private Service service;
-
-
-    @Column(name = "idservice") private Long idService;
 
     @Column(name = "prenom_contact") private String prenomContact;
     @Column(name = "nom_contact") private String nomContact;

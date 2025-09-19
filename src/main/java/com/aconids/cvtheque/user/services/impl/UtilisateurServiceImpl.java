@@ -2,6 +2,10 @@ package com.aconids.cvtheque.user.services.impl;
 import com.aconids.cvtheque.common.DomainException;
 import com.aconids.cvtheque.cv.mappers.UtilisateurMapper;
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
+import com.aconids.cvtheque.user.model.EtatCivil;
+import com.aconids.cvtheque.user.repo.EtatCivilRepository;
+import com.aconids.cvtheque.user.repo.ServiceRepository;
+import com.aconids.cvtheque.user.services.interfaces.IService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,6 +27,8 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     private final UtilisateurRepository repo;
     private final UtilisateurMapper mapper;
     private final IamService iam;
+    private final ServiceRepository serviceRepository;
+    private final EtatCivilRepository etatCivilRepository;
 
     @Override
     @Transactional
@@ -30,13 +36,11 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         if (repo.existsByEmailIgnoreCase(dto.email()))
             throw new DomainException("utilisateur.duplicate.email");
         repo.findByMatricule(dto.matricule()).ifPresent(u -> { throw new DomainException("utilisateur.duplicate.matricule"); });
-
         // 1) IAM: création
         String iamId = iam.createRemoteUser(
                 dto.matricule(), dto.prenom(), dto.nom(),
                 dto.email().toLowerCase(), dto.telephone()
         );
-
         // 2) IAM: assignation rôle(s) — utilise op: "add"
         try {
         if (dto.roleName() != null && !dto.roleName().isBlank()) {
@@ -47,16 +51,20 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
             iam.deleteRemoteUserById(iamId);
             throw e;
         }
-
         // 3) DB: persist uniquement après IAM OK
         try {
+            com.aconids.cvtheque.user.model.Service service = serviceRepository.findById(dto.idService())
+                    .orElseThrow(() -> new IllegalArgumentException("service.notFound"));
+            EtatCivil etatCivil = etatCivilRepository.findById(dto.idEtatCivil())
+                    .orElseThrow(() -> new IllegalArgumentException("etatcivil.notFound"));
             Utilisateur entity = Utilisateur.builder()
                     .matricule(dto.matricule())
                     .prenom(dto.prenom())
                     .nom(dto.nom())
                     .email(dto.email().toLowerCase())
                     .telephone(dto.telephone())
-                    .idService(dto.idService())
+                    .service(service)
+                    .etatCivil(etatCivil)
                     .dateNaissance(dto.dateNaissance())
                     .actif(true)
                     .build();
@@ -182,11 +190,16 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
             throw new DomainException("utilisateur.duplicate.email");
         iam.updateUserAttributes(current.getMatricule(), dto.prenom(), dto.nom(), newEmail, dto.telephone());
         // DB
+        com.aconids.cvtheque.user.model.Service service = serviceRepository.findById(dto.idService())
+                .orElseThrow(() -> new IllegalArgumentException("service.notFound"));
+        EtatCivil etatCivil = etatCivilRepository.findById(dto.idEtatCivil())
+                .orElseThrow(() -> new IllegalArgumentException("etatcivil.notFound"));
         current.setPrenom(dto.prenom());
         current.setNom(dto.nom());
         current.setEmail(newEmail);
         current.setTelephone(dto.telephone());
-        current.setIdService(dto.idService());
+        current.setService(service);
+        current.setEtatCivil(etatCivil);
         current.setDateNaissance(dto.dateNaissance());
         Utilisateur saved = repo.save(current);
         return new ResponseUtilisateurDto(
