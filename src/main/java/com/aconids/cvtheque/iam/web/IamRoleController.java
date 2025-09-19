@@ -16,4 +16,12 @@ public class IamRoleController {
         authorizationManagerService.createRole(dto);
         return ResponseEntity.status(201).build();
     }
+
+    @PutMapping("/{roleName}")
+    public ResponseEntity<Void> rename(@PathVariable String roleName,
+                                       @RequestParam("newName") String newName) {
+        authorizationManagerService.updateRole(roleName, newName);
+        return ResponseEntity.noContent().build(); // 204
+    }
+
 }

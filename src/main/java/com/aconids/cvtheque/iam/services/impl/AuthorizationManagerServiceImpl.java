@@ -147,13 +147,56 @@ public class AuthorizationManagerServiceImpl implements IAuthorizationManagerSer
         } catch (Exception ignored) {}
     }
 
+    @Transactional
     @Override
     public void updateRole(String roleName, String newName) {
+        final String oldName = roleName == null ? null : roleName.trim();
+        final String targetName = newName == null ? null : newName.trim();
+        if (oldName == null || oldName.isEmpty())
+            throw new DomainException("iam.role.update.invalidOldName");
+        if (targetName == null || targetName.isEmpty())
+            throw new DomainException("iam.role.update.invalidNewName");
+        if (oldName.equals(targetName)) return;
+
+        final String groupId = iamService.findGroupIdByDisplayName(oldName)
+                .orElseThrow(() -> new DomainException("iam.role.notFound", oldName));
+
+        //le nouveau nom ne doit pas déjà exister
+        if (roleExists(targetName)) {
+            throw new DomainException("iam.role.alreadyExists", targetName);
+        }
+
+        //remplacer displayName du Group
+        final String url = groupsUrlTrim() + "/" + groupId;
+
+        // style SCIM standard: path + value
+        Map<String, Object> op = new LinkedHashMap<>();
+        op.put("op", "replace");
+        op.put("path", "displayName");
+        op.put("value", targetName);
+
+        Map<String, Object> patch = new LinkedHashMap<>();
+        patch.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"));
+        patch.put("Operations", List.of(op));
+
+        try {
+            ResponseEntity<Void> res = iamRestTemplate.exchange(
+                    url, HttpMethod.PATCH, new HttpEntity<>(patch, scimHeaders()), Void.class
+            );
+
+            // WSO2 peut renvoyer 200 OK ou 204 No Content — on accepte tout 2xx
+            if (res == null || !res.getStatusCode().is2xxSuccessful()) {
+                throw new DomainException("iam.role.update.failed");
+            }
+        } catch (Exception e) {
+            throw new DomainException("iam.role.update.failed");
+        }
 
     }
 
+
     /* ==========================================================
-     * Implémentation interne
+     * Implémentation
      * ========================================================== */
 
     /**
