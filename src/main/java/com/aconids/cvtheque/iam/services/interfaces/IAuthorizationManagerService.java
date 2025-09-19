@@ -5,5 +5,6 @@ public interface IAuthorizationManagerService {
     boolean roleExists(String roleDisplay);
     void deleteGroupById(String groupId);
     void updateRole(String roleName, String newName);
+    void deleteRole(String roleName);
 
 }

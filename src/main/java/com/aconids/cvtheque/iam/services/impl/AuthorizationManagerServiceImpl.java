@@ -320,4 +320,74 @@ public class AuthorizationManagerServiceImpl implements IAuthorizationManagerSer
         if (id == null) throw new DomainException("iam.role.create.missingId");
         return id;
     }
+    @Transactional
+    @Override
+    public void deleteRole(String roleName) {
+        final String display = (roleName == null) ? null : roleName.trim();
+        if (display == null || display.isEmpty()) {
+            throw new DomainException("iam.role.delete.invalidName");
+        }
+
+        //récupérer le groupId depuis le displayName
+        final String groupId = iamService.findGroupIdByDisplayName(display)
+                .orElseThrow(() -> new DomainException("iam.role.notFound", display));
+
+        // 2) tenter de retrouver le Role SCIM associé à ce groupe
+        final Optional<String> roleIdOpt = findRoleIdByGroupId(groupId);
+
+        // 3) supprimer d'abord le Role (si trouvé)
+        roleIdOpt.ifPresent(roleId -> {
+            final String roleUrl = rolesUrlTrim() + "/" + roleId;
+            try {
+                ResponseEntity<Void> resp = iamRestTemplate.exchange(
+                        roleUrl, HttpMethod.DELETE, new HttpEntity<>(scimHeaders()), Void.class);
+                // WSO2 peut renvoyer 204 No Content ou 200 OK selon version — on accepte tout 2xx
+                if (resp == null || !resp.getStatusCode().is2xxSuccessful()) {
+                    throw new DomainException("iam.role.delete.roleFailed");
+                }
+            } catch (Exception e) {
+                throw new DomainException("iam.role.delete.roleFailed");
+            }
+        });
+
+        //supprimer le Group
+        final String groupUrl = groupsUrlTrim() + "/" + groupId;
+        try {
+            ResponseEntity<Void> resp = iamRestTemplate.exchange(
+                    groupUrl, HttpMethod.DELETE, new HttpEntity<>(scimHeaders()), Void.class);
+            if (resp == null || !resp.getStatusCode().is2xxSuccessful()) {
+                throw new DomainException("iam.role.delete.groupFailed");
+            }
+        } catch (Exception e) {
+            throw new DomainException("iam.role.delete.groupFailed");
+        }
+    }
+
+    /**
+     * Recherche d’un Role SCIM lié à un groupId :
+     * - On utilise SCIM .search sur /scim2/Roles/.search avec un filtre standard :
+     *   groups.value eq "<groupId>"
+     * - Retourne le premier role trouvé (on suppose 1↔1)
+     */
+    @SuppressWarnings("rawtypes")
+    private Optional<String> findRoleIdByGroupId(String groupId) {
+        final String url = rolesUrlTrim() + "/.search";
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:SearchRequest"));
+        body.put("startIndex", 1);
+        body.put("count", 1);
+        // Filtre SCIM : la plupart des implémentations WSO2 acceptent "groups.value eq \"<id>\""
+        body.put("filter", "groups.value eq \"" + groupId + "\"");
+
+        try {
+            ResponseEntity<Map> res = iamRestTemplate.postForEntity(
+                    url, new HttpEntity<>(body, scimHeaders()), Map.class);
+            if (res.getStatusCode().is2xxSuccessful()) {
+                String id = extractFirstId(res.getBody());
+                return Optional.ofNullable(id);
+            }
+        } catch (Exception ignore) {}
+        return Optional.empty();
+    }
+
 }

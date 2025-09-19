@@ -24,4 +24,11 @@ public class IamRoleController {
         return ResponseEntity.noContent().build(); // 204
     }
 
+    @DeleteMapping("/{roleName}")
+    public ResponseEntity<Void> delete(@PathVariable String roleName) {
+        authorizationManagerService.deleteRole(roleName);
+        return ResponseEntity.noContent().build();
+    }
+
+
 }
