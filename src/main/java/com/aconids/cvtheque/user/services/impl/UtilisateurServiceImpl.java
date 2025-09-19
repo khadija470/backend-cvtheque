@@ -75,8 +75,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                     saved.getNom(),
                     saved.getEmail(),
                     saved.getTelephone(),
-                    saved.getMatricule(),
-                    dto.roleName()
+                    saved.getMatricule()
             );
         } catch (Exception dbEx) {
             // compensation IAM si la DB échoue
@@ -130,8 +129,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                 u.getNom(),
                 u.getEmail(),
                 u.getTelephone(),
-                u.getMatricule(),
-                mainRole
+                u.getMatricule()
         );
     }
 
@@ -208,8 +206,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                 saved.getNom(),
                 saved.getEmail(),
                 saved.getTelephone(),
-                saved.getMatricule(),
-                dto.roleName()
+                saved.getMatricule()
         );
 
 

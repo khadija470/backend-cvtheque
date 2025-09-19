@@ -1,5 +1,6 @@
 package com.aconids.cvtheque.iam.services.interfaces;
 
+import java.util.Map;
 import java.util.Optional;
 
 public interface IamService {
@@ -9,6 +10,8 @@ public interface IamService {
 
     /** Recherche l'id SCIM d’un utilisateur par son username (matricule). */
     Optional<String> findUserIdByUsername(String username);
+
+    String extractFirstId(Map json);
 
     void setAccountDisabled(String username, boolean disabled);
 

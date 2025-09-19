@@ -16,8 +16,7 @@ import java.util.*;
 public class IamServiceImpl implements IamService {
 
     private final RestTemplate iamRestTemplate; // Bean configuré (Basic Auth, timeouts…)
-    private final SsoProperties props;
-
+    private final SsoProperties props;// mapping code -> path
     private static final String SCIM_SEARCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:SearchRequest";
 
     /* ---------------- Helpers ---------------- */
@@ -32,7 +31,8 @@ public class IamServiceImpl implements IamService {
     private String usersUrl()  { return props.getRestServices().get("users"); }  // …/scim2/Users
     private String groupsUrl() { return props.getRestServices().get("groups"); } // …/scim2/Groups
 
-    private String extractFirstId(Map json) {
+    @Override
+    public String extractFirstId(Map json) {
         if (json == null) return null;
         Object resources = json.get("Resources");
         if (resources instanceof List<?> list && !list.isEmpty()) {

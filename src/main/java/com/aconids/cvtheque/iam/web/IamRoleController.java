@@ -1,0 +1,19 @@
+package com.aconids.cvtheque.iam.web;
+import com.aconids.cvtheque.iam.dto.RoleDto;
+import com.aconids.cvtheque.iam.services.interfaces.IAuthorizationManagerService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+@RestController
+@RequestMapping("/api/iam/role")
+@RequiredArgsConstructor
+public class IamRoleController {
+
+    private final IAuthorizationManagerService authorizationManagerService;
+    @PostMapping
+    public ResponseEntity<Void> create(@RequestBody @Valid RoleDto dto) {
+        authorizationManagerService.createRole(dto);
+        return ResponseEntity.status(201).build();
+    }
+}

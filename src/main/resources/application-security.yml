@@ -2,12 +2,12 @@ application:
   security:
     enforced: true
     sso:
-      client-id: ${SSO_CLIENT_ID:0b78F2MueC18FJKSN1ACMGmIvtQa}
-      client-secret: ${SSO_CLIENT_SECRET:Omp88OzamCZecteDCJdnDMN53Ewa}
+      client-id: ${SSO_CLIENT_ID:EAuCe3flL2MwkhE0GqVMOGhOnnYa}
+      client-secret: ${SSO_CLIENT_SECRET:2NyDsGVoyhbgXvSAvJay5fCSkZAa}
       iam-provider-url: ${IAM_PROVIDER_URL:https://dgid-iam.groupeidyal.com}
       applicationUsername: ${SSO_APP_USERNAME:sivap}
       applicationPassword: ${SSO_APP_PASSWORD:YC6%g3u+Sve3U^-E}
-      applicationRole: ${SSO_APP_ROLE:sivap_local_110425}
+      applicationRole: ${SSO_APP_ROLE:cvtheque_web_local_190925}
       soap-services:
         user: ${application.security.sso.iam-provider-url}/services/RemoteUserStoreManagerService
         authorization: ${application.security.sso.iam-provider-url}/services/RemoteAuthorizationManagerService
