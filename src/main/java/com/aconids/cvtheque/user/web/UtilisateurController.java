@@ -55,6 +55,24 @@ public class UtilisateurController {
         return ResponseEntity.ok(iamService.getUserRolesByMatricule(matricule));
     }
 
+    /** Assigne une liste de rôles à l'utilisateur. */
+    @PostMapping("/{username}/roles/assign")
+    public ResponseEntity<Void> assign(
+            @PathVariable String username,
+            @Valid @RequestBody UserRolesRequest body
+    ) {
+        iamService.addUserToRoles(username, body.roles());
+        return ResponseEntity.noContent().build();
+    }
 
+    /** Révoque (retire) une liste de rôles à l'utilisateur. */
+    @PostMapping("/{username}/roles/revoke")
+    public ResponseEntity<Void> revoke(
+            @PathVariable String username,
+            @Valid @RequestBody UserRolesRequest body
+    ) {
+        iamService.removeUserFromRoles(username, body.roles());
+        return ResponseEntity.noContent().build();
+    }
 
 }

@@ -187,6 +187,35 @@ public class IamServiceImpl implements IamService {
             throw new DomainException("iam.role.assign.failed");
         }
     }
+
+    @Override
+    @Transactional
+    public void addUserToRoles(String username, List<String> roleDisplays) {
+        if (roleDisplays == null || roleDisplays.isEmpty()) {
+            throw new DomainException("iam.role.list.empty");
+        }
+        for (String role : roleDisplays) {
+            if (role == null || role.isBlank()) {
+                throw new DomainException("iam.role.invalidName");
+            }
+            addUserToRole(username, role);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void removeUserFromRoles(String username, List<String> roleDisplays) {
+        if (roleDisplays == null || roleDisplays.isEmpty()) {
+            throw new DomainException("iam.role.list.empty");
+        }
+        for (String role : roleDisplays) {
+            if (role == null || role.isBlank()) {
+                throw new DomainException("iam.role.invalidName");
+            }
+            removeUserFromRole(username, role);
+        }
+    }
+
     @Override
     public List<String> getUserRolesByMatricule(String matricule) {
         String userId = findUserIdByUsername(matricule)

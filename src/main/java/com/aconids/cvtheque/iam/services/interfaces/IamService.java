@@ -23,6 +23,11 @@ public interface IamService {
     /** Ajoute un utilisateur à un rôle (groupe SCIM). */
     void addUserToRole(String username, String roleDisplay);
 
+    /** Ajoute l’utilisateur à plusieurs rôles (groupes SCIM). Fail-fast sur la première erreur. */
+    void addUserToRoles(String username, List<String> roleDisplays);
+
+    /** Retire l’utilisateur de plusieurs rôles (groupes SCIM). Fail-fast sur la première erreur. */
+    void removeUserFromRoles(String username, List<String> roleDisplays);
 
     List<String> getUserRolesByMatricule(String matricule);
 

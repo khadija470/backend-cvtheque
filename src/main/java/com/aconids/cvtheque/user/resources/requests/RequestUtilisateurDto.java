@@ -17,6 +17,5 @@ public record RequestUtilisateurDto(
         @NotBlank String prenom,
         @NotBlank String nom,
         @NotBlank @Email String email,
-        String adresse,
-        List<String> roles
+        String adresse
 ) { }
