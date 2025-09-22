@@ -2,14 +2,17 @@ package com.aconids.cvtheque.user.services.impl;
 import com.aconids.cvtheque.common.DomainException;
 import com.aconids.cvtheque.cv.mappers.UtilisateurMapper;
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
+import com.aconids.cvtheque.iam.dto.UserSessionDto;
+import com.aconids.cvtheque.iam.services.interfaces.SessionService;
 import com.aconids.cvtheque.user.model.EtatCivil;
 import com.aconids.cvtheque.user.repo.EtatCivilRepository;
 import com.aconids.cvtheque.user.repo.ServiceRepository;
-import com.aconids.cvtheque.user.services.interfaces.IService;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import com.aconids.cvtheque.user.resources.requests.UserSearchRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import com.aconids.cvtheque.iam.services.interfaces.IamService;
 import com.aconids.cvtheque.user.model.Utilisateur;
 import com.aconids.cvtheque.user.repo.UtilisateurRepository;
@@ -20,8 +23,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
+import static com.aconids.cvtheque.user.specs.UtilisateurSpecifications.*;
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class UtilisateurServiceImpl implements IUtilisateurService {
 
     private final UtilisateurRepository repo;
@@ -29,6 +34,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     private final IamService iam;
     private final ServiceRepository serviceRepository;
     private final EtatCivilRepository etatCivilRepository;
+    private final SessionService sessionService;
 
     @Override
     @Transactional
@@ -75,7 +81,10 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                     saved.getNom(),
                     saved.getEmail(),
                     saved.getTelephone(),
-                    saved.getMatricule()
+                    saved.getMatricule(),
+                    saved.isActif(),
+                    saved.getService().getId(),
+                    saved.getService().getNom()
             );
         } catch (Exception dbEx) {
             // compensation IAM si la DB échoue
@@ -101,82 +110,65 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         });
     }
 
-
     @Override
-    @Transactional(readOnly = true)
-    public ResponseUtilisateurDto getProfile() {
-        Jwt jwt = getJwtOrThrow();
+    public Page<ResponseUtilisateurDto> search(UserSearchRequest req) {
+        // 1) Service racine : paramètre ou service du connecté
+        Long rootServiceId = req.serviceId();
+        if (rootServiceId == null) {
+            UserSessionDto me = sessionService.getOrLoad();
+            rootServiceId = me.serviceId();
+            if (rootServiceId == null) throw new DomainException("utilisateur.me.service.notFound");
+        }
 
-        // login depuis le token (ordre de préférence)
-        String login = firstNonBlank(
-                jwt.getClaimAsString("preferred_username"),
-                jwt.getClaimAsString("name"),
-                jwt.getClaimAsString("sub")
+        // 2) Collecte des ids (racine + descendants) via CTE Postgres
+        List<Long> serviceIds = serviceRepository.findSubtreeIds(rootServiceId);
+
+        // 3) Build de la Specification
+        Specification<Utilisateur> spec = Specification.<Utilisateur>unrestricted()
+                .and(inServiceIn(serviceIds))
+                .and(matriculeContains(req.matricule()))
+                .and(prenomContains(req.prenom()))
+                .and(nomContains(req.nom()))
+                .and(emailContains(req.email()))
+                .and(telephoneContains(req.telephone()));
+
+        // 4) Pagination & tri
+        int page = (req.page() != null && req.page() >= 0) ? req.page() : 0;
+        int size = (req.size() != null && req.size() > 0) ? Math.min(req.size(), 200) : 50;
+        Pageable pageable = PageRequest.of(page, size, parseSort(req.sort()));
+
+        // 5) Exécution + mapping DTO
+        Page<Utilisateur> p = repo.findAll(spec, pageable);
+        Page<ResponseUtilisateurDto> out = p.map(u ->
+                new ResponseUtilisateurDto(
+                        u.getId(),
+                        u.getPrenom(),
+                        u.getNom(),
+                        u.getEmail(),
+                        u.getTelephone(),
+                        u.getMatricule(),
+                        u.isActif(),
+                        u.getService() != null ? u.getService().getId() : null,
+                        u.getService() != null ? u.getService().getNom() : null
+                )
         );
-        if (login == null) {
-            throw new DomainException("security.token.missing.username");
-        }
-
-        Utilisateur u = repo.findByMatricule(login)
-                .orElseThrow(() -> new DomainException("utilisateur.me.notFound", login));
-        // Rôles depuis le JWT (évite un call SCIM)
-        List<String> roles = extractRoles(jwt);
-        String mainRole = pickMainRole(roles);
-
-        return new ResponseUtilisateurDto(
-                u.getId(),
-                u.getPrenom(),
-                u.getNom(),
-                u.getEmail(),
-                u.getTelephone(),
-                u.getMatricule()
-        );
+        return out;
     }
 
-    /* ---------- helpers ---------- */
-
-    private Jwt getJwtOrThrow() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!(auth instanceof JwtAuthenticationToken t)) {
-            throw new DomainException("security.unauthenticated");
+    private Sort parseSort(String sortParam) {
+        if (sortParam == null || sortParam.isBlank()) {
+            return Sort.by(Sort.Order.asc("nom"), Sort.Order.asc("prenom"));
         }
-        return (Jwt) t.getPrincipal();
-    }
+        String[] toks = sortParam.split(",");
+        if (toks.length % 2 != 0) return Sort.by("nom").ascending();
 
-    private List<String> extractRoles(Jwt jwt) {
-        Object raw = jwt.getClaim("groups");
-        if (raw instanceof Collection<?> c) {
-            List<String> out = new ArrayList<>();
-            for (Object o : c) if (o != null) out.add(o.toString());
-            return out;
+        Sort sort = Sort.unsorted();
+        for (int i = 0; i < toks.length; i += 2) {
+            String prop = toks[i].trim();
+            String dir  = toks[i+1].trim().toLowerCase();
+            sort = sort.and("desc".equals(dir) ? Sort.by(prop).descending() : Sort.by(prop).ascending());
         }
-        if (raw instanceof String s) {
-            return Arrays.stream(s.split("[,\\s]+"))
-                    .filter(token -> !token.isBlank())
-                    .toList();
-        }
-        Object raw2 = jwt.getClaim("roles");
-        if (raw2 instanceof Collection<?> c2) {
-            List<String> out = new ArrayList<>();
-            for (Object o : c2) if (o != null) out.add(o.toString());
-            return out;
-        }
-        return List.of();
-    }
-
-    private String pickMainRole(List<String> roles) {
-        if (roles == null || roles.isEmpty()) return null;
-        // on évite les rôles techniques WSO2
-        return roles.stream()
-                .filter(r -> r != null && !r.startsWith("Internal/"))
-                .findFirst()
-                .orElse(null);
-    }
-
-    private String firstNonBlank(String... vals) {
-        if (vals == null) return null;
-        for (String v : vals) if (v != null && !v.isBlank()) return v;
-        return null;
+        return sort;
     }
 
     @Override
@@ -206,7 +198,10 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                 saved.getNom(),
                 saved.getEmail(),
                 saved.getTelephone(),
-                saved.getMatricule()
+                saved.getMatricule(),
+                saved.isActif(),
+                saved.getService().getId(),
+                saved.getService().getNom()
         );
 
 

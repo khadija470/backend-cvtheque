@@ -1,10 +1,13 @@
 package com.aconids.cvtheque.iam.web;
 import com.aconids.cvtheque.iam.dto.RoleDto;
+import com.aconids.cvtheque.iam.dto.RolePermissionsRequest;
 import com.aconids.cvtheque.iam.services.interfaces.IAuthorizationManagerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
+import java.util.Map;
 @RestController
 @RequestMapping("/api/iam/role")
 @RequiredArgsConstructor
@@ -29,6 +32,29 @@ public class IamRoleController {
         authorizationManagerService.deleteRole(roleName);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{roleDisplay}/permissions")
+    public ResponseEntity<Map<String,Object>> getPermissions(@PathVariable String roleDisplay) {
+        return ResponseEntity.ok(authorizationManagerService.getTreeRolePermissions(roleDisplay));
+    }
+
+    @PostMapping("/{roleDisplay}/permissions")
+    public ResponseEntity<Void> authorizeRole(
+            @PathVariable String roleDisplay,
+            @Valid @RequestBody RolePermissionsRequest body
+    ) {
+        authorizationManagerService.assignPermissionsRole(roleDisplay, body.codes());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<List<String>> listAll(@RequestParam(value = "keyword", required = false) String keyword) {
+        if (keyword != null && !keyword.isBlank()) {
+            return ResponseEntity.ok(authorizationManagerService.searchRoles(keyword));
+        }
+        return ResponseEntity.ok(authorizationManagerService.getAllRoles());
+    }
+
 
 
 }

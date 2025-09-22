@@ -4,6 +4,7 @@ import com.aconids.cvtheque.config.SsoProperties;
 import com.aconids.cvtheque.iam.dto.RoleDto;
 import com.aconids.cvtheque.iam.properties.SecurityManifestPermission;
 import com.aconids.cvtheque.iam.properties.SecurityManifestProperties;
+import com.aconids.cvtheque.iam.security.PermissionParser;
 import com.aconids.cvtheque.iam.services.interfaces.IAuthorizationManagerService;
 import com.aconids.cvtheque.iam.services.interfaces.IamService;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import java.util.*;
-
+import com.aconids.cvtheque.iam.dto.GetGroupsResponse;
+import java.util.stream.Collectors;
 /**
  * Service d’admin des rôles basé sur SCIM2 (Users / Groups / Roles).
  * - Idempotence : refuse la création si un groupe du même displayName existe déjà
@@ -36,6 +38,8 @@ public class AuthorizationManagerServiceImpl implements IAuthorizationManagerSer
 
     // Service IAM utilitaire (recherche userId par username, etc.)
     private final IamService iamService;
+
+    private final PermissionParser permissionParser;
 
     // SCIM search schema (utile si on ajoute des recherches)
     @SuppressWarnings("unused")
@@ -362,6 +366,159 @@ public class AuthorizationManagerServiceImpl implements IAuthorizationManagerSer
             throw new DomainException("iam.role.delete.groupFailed");
         }
     }
+
+    @Override
+    public List<String> getAllRoles() {
+        String url = props.getRestServices().get("groups");
+
+        ResponseEntity<GetGroupsResponse> responseEntity =
+                iamRestTemplate.getForEntity(url, GetGroupsResponse.class);
+
+        GetGroupsResponse getGroupsResponse = responseEntity.getBody();
+
+        if (getGroupsResponse == null
+                || getGroupsResponse.Resources == null
+                || getGroupsResponse.Resources.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return getGroupsResponse.Resources.stream()
+                .map(GetGroupsResponse.Group::getDisplayName)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void assignPermissionsRole(String roleDisplayName, List<String> codes) {
+        final String display = (roleDisplayName == null) ? null : roleDisplayName.trim();
+        if (display == null || display.isEmpty()) {
+            throw new DomainException("iam.role.permissions.invalidName");
+        }
+
+        final String groupId = iamService.findGroupIdByDisplayName(display)
+                .orElseThrow(() -> new DomainException("iam.role.notFound", display));
+        final String roleId = findRoleIdByGroupId(groupId)
+                .orElseThrow(() -> new DomainException("iam.role.roleId.notFound", display));
+        final List<String> permissionPaths = buildPermissionPaths(codes == null ? List.of() : codes);
+        final String url = rolesUrlTrim() + "/" + roleId;
+        Map<String, Object> op = new LinkedHashMap<>();
+        op.put("op", "replace");
+        op.put("path", "permissions");
+        op.put("value", permissionPaths);
+
+        Map<String, Object> patch = new LinkedHashMap<>();
+        patch.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:PatchOp"));
+        patch.put("Operations", List.of(op));
+
+        try {
+            ResponseEntity<Void> res = iamRestTemplate.exchange(
+                    url, HttpMethod.PATCH, new HttpEntity<>(patch, scimHeaders()), Void.class
+            );
+            if (res == null || !res.getStatusCode().is2xxSuccessful()) {
+                throw new DomainException("iam.role.permissions.update.failed");
+            }
+        } catch (Exception e) {
+            throw new DomainException("iam.role.permissions.update.failed");
+        }
+    }
+
+    @Override
+    public List<String> searchRoles(String keyword) {
+        return getAllRoles().stream()
+                .filter(name -> name != null && name.trim().contains(keyword))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void fetchRolePermissions(Map<String, Object> buffer, String groupDisplayName, List<String> codeMemory) {
+        // 1) retrouver le Group par displayName
+        Map groupRaw = getGroupByDisplayNameRaw(groupDisplayName);
+        if (groupRaw == null) return;
+
+        // 2) extraire le roleId lié au group
+        String roleId = extractDefaultRoleIdFromGroupRaw(groupRaw);
+        if (roleId == null) return;
+
+        // 3) récupérer les permissions du rôle
+        List<String> perms = getRolePermissionsByIdRaw(roleId);
+        if (perms.isEmpty()) return;
+
+        // 4) parser uniquement celles de l'appli courante
+        String prefix = "/permission/applications/" + props.getApplicationRole();
+        for (String p : perms) {
+            if (p != null && p.startsWith(prefix)) {
+                String path = p.replaceFirst(prefix, ""); // ex: /administration/roles/CVT-06 Ajouter
+                // construit l’arbre (PermissionParser va éclater le path en arborescence + mémoriser les codes)
+                permissionParser.parse(buffer, path, codeMemory);
+            }
+        }
+    }
+
+    @Override
+    public Map<String, Object> getTreeRolePermissions(String roleDisplayName) {
+        if (roleDisplayName == null || roleDisplayName.isBlank()) {
+            throw new DomainException("iam.role.permissions.invalidName");
+        }
+        // Vérifier que le groupe (rôle) existe pour renvoyer 404 proprement
+        if (!roleExists(roleDisplayName)) {
+            throw new DomainException("iam.role.notFound", roleDisplayName);
+        }
+
+        Map<String, Object> tree = new LinkedHashMap<>();
+        List<String> codeMemory = new ArrayList<>();
+        // Remplit l’arbre 'tree' avec les permissions du rôle (via manifest + parser)
+        fetchRolePermissions(tree, roleDisplayName, codeMemory);
+        return tree;
+    }
+
+
+    @SuppressWarnings("rawtypes")
+    private Map getGroupByDisplayNameRaw(String displayName) {
+        String url = groupsUrlTrim() + "/.search";
+        Map<String,Object> body = new LinkedHashMap<>();
+        body.put("schemas", List.of("urn:ietf:params:scim:api:messages:2.0:SearchRequest"));
+        body.put("startIndex", 1);
+        body.put("count", 1);
+        body.put("domain", "PRIMARY");
+        body.put("filter", "displayName eq \"" + displayName + "\"");
+
+        ResponseEntity<Map> res = iamRestTemplate.postForEntity(
+                url, new HttpEntity<>(body, scimHeaders()), Map.class);
+        Map r = res.getBody();
+        if (r == null) return null;
+        Object resources = r.get("Resources");
+        if (resources instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?,?> m) {
+            return (Map) m;
+        }
+        return null;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private String extractDefaultRoleIdFromGroupRaw(Map groupRaw) {
+        if (groupRaw == null) return null;
+        Object roles = groupRaw.get("roles");
+        if (roles instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?,?> m) {
+            Object v = m.get("value");
+            return v != null ? v.toString() : null;
+        }
+        return null;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private List<String> getRolePermissionsByIdRaw(String roleId) {
+        if (roleId == null) return List.of();
+        String url = rolesUrlTrim() + "/" + roleId;
+        ResponseEntity<Map> res = iamRestTemplate.getForEntity(url, Map.class);
+        Map body = res.getBody();
+        if (body == null) return List.of();
+        Object perms = body.get("permissions");
+        if (perms instanceof List<?> list) {
+            List<String> out = new ArrayList<>();
+            for (Object o : list) if (o != null) out.add(o.toString());
+            return out;
+        }
+        return List.of();
+    }
+
 
     /**
      * Recherche d’un Role SCIM lié à un groupId :

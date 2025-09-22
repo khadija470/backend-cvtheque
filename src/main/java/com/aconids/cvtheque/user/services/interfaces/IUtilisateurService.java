@@ -3,6 +3,7 @@ package com.aconids.cvtheque.user.services.interfaces;
 import com.aconids.cvtheque.cv.resources.responses.ResponseUtilisateurDto;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurDto;
 import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurUpdateDto;
+import com.aconids.cvtheque.user.resources.requests.UserSearchRequest;
 import org.springframework.data.domain.Page;
 
 public interface IUtilisateurService {
@@ -12,6 +13,7 @@ public interface IUtilisateurService {
 
     public ResponseUtilisateurDto update(RequestUtilisateurUpdateDto dto);
 
-    ResponseUtilisateurDto getProfile();
+
+    Page<ResponseUtilisateurDto> search(UserSearchRequest req);
 
 }

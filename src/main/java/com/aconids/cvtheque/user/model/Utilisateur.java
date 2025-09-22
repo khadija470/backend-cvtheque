@@ -9,7 +9,8 @@ import java.time.LocalDate;
         name = "utilisateur",
         indexes = {
                 @Index(name = "idx_utilisateur_email", columnList = "email", unique = true),
-                @Index(name = "idx_utilisateur_matricule", columnList = "matricule")
+                @Index(name = "idx_utilisateur_matricule", columnList = "matricule",unique = true),
+                @Index(name = "idx_utilisateur_service", columnList = "id_service")
         }
 )
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

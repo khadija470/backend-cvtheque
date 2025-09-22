@@ -1,5 +1,6 @@
 package com.aconids.cvtheque.iam.services.interfaces;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,6 +22,9 @@ public interface IamService {
 
     /** Ajoute un utilisateur à un rôle (groupe SCIM). */
     void addUserToRole(String username, String roleDisplay);
+
+
+    List<String> getUserRolesByMatricule(String matricule);
 
     /** Retire un utilisateur d’un rôle (groupe SCIM). */
     void removeUserFromRole(String username, String roleDisplay);

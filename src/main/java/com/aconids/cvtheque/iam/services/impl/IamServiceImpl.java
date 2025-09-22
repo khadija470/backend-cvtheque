@@ -1,5 +1,4 @@
 package com.aconids.cvtheque.iam.services.impl;
-
 import com.aconids.cvtheque.common.DomainException;
 import com.aconids.cvtheque.config.SsoProperties;
 import com.aconids.cvtheque.iam.services.interfaces.IamService;
@@ -186,6 +185,35 @@ public class IamServiceImpl implements IamService {
             throw new DomainException("iam.role.assign.failed", e.getResponseBodyAsString());
         } catch (Exception e) {
             throw new DomainException("iam.role.assign.failed");
+        }
+    }
+    @Override
+    public List<String> getUserRolesByMatricule(String matricule) {
+        String userId = findUserIdByUsername(matricule)
+                .orElseThrow(() -> new DomainException("iam.user.notFound", matricule));
+        // Appel ciblé : ne récupérer que "groups"
+        String url = usersUrl().replaceAll("/+$", "") + "/" + userId + "?attributes=groups";
+
+        try {
+            ResponseEntity<Map> res = iamRestTemplate.getForEntity(url, Map.class);
+            Map body = res.getBody();
+            if (body == null) return List.of();
+
+            Object groups = body.get("groups");
+            List<String> out = new ArrayList<>();
+            if (groups instanceof List<?> list) {
+                for (Object o : list) {
+                    if (o instanceof Map<?, ?> m) {
+                        Object display = m.get("display");
+                        if (display != null) out.add(display.toString());
+                    } else if (o instanceof String s) {
+                        out.add(s);
+                    }
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            throw new DomainException("iam.user.roles.fetch.failed");
         }
     }
 
