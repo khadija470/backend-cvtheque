@@ -8,13 +8,17 @@ import com.aconids.cvtheque.user.resources.requests.RequestUtilisateurUpdateDto;
 import com.aconids.cvtheque.user.resources.requests.UserSearchRequest;
 import com.aconids.cvtheque.user.services.interfaces.IUtilisateurService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.aconids.cvtheque.profiles.resources.responses.ProfilePageResponse;
 
+import java.net.URI;
 @RestController
 @RequestMapping("/api/utilisateurs")
 @RequiredArgsConstructor
@@ -73,6 +77,24 @@ public class UtilisateurController {
     ) {
         iamService.removeUserFromRoles(username, body.roles());
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/profiles")
+    public ResponseEntity<ProfilePageResponse> listAllProfiles(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "6") @Min(1) int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) String experience,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String education,
+            @RequestParam(required = false) String age,
+            @RequestParam(required = false) String skills,
+            @RequestParam(required = false) String role,
+            @RequestParam(defaultValue = "relevance") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortOrder) {
+
+
+        return ResponseEntity.ok(service.filterProfiles(page,size,search,department,experience,location,education,age,skills,role,sortBy,sortOrder));
     }
 
 }

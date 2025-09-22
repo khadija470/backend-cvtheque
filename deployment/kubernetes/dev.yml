@@ -1,0 +1,71 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cvtheque-api
+  namespace: dev-cvtheque
+  labels:
+    app: cvtheque-api
+spec:
+  selector:
+    matchLabels:
+      app: cvtheque-api
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: cvtheque-api
+    spec:
+      containers:
+        - name: cvtheque-api
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "1000m"
+          image: registry.groupeidyal.com/idyalcvtheque-api-dev:latest
+          imagePullPolicy: Always
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cvtheque-api
+                  key: db.password
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: cvtheque-api
+                  key: db.username
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: cvtheque-api
+                  key: db.port
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: cvtheque-api
+                  key: db.name
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cvtheque-api
+                  key: db.host
+            - name: IAM_PROVIDER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: cvtheque-api
+                  key: iam.url
+            - name: SSO_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: cvtheque-api
+                  key: iam.oauth.client_key
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cvtheque-api
+                  key: iam.oauth.client_secret
+      restartPolicy: Always
