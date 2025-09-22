@@ -19,7 +19,6 @@ import java.util.*;
 public class ServiceImpl implements IService {
 
     private final ServiceRepository repo;
-    private final UtilisateurRepository utilisateurRepository;
     private final ServiceMapper mapper;
 
     @Override @Transactional

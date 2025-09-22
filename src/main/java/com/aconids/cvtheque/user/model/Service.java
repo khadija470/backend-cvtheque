@@ -9,7 +9,8 @@ import java.util.List;
 @Table(name = "service",
         indexes = {
                 @Index(name = "ux_service_code", columnList = "code", unique = true),
-                @Index(name = "ix_service_nom", columnList = "nom")
+                @Index(name = "ix_service_nom", columnList = "nom"),
+                @Index(name = "idx_service_parent", columnList = "parent")
         })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Service {
