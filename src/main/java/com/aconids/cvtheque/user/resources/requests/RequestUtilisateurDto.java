@@ -1,10 +1,8 @@
 package com.aconids.cvtheque.user.resources.requests;
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-
+import jakarta.validation.constraints.NotEmpty;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 public record RequestUtilisateurDto(
@@ -12,10 +10,10 @@ public record RequestUtilisateurDto(
         @NotBlank String telephone,
         @NotBlank Long idService,
         Long idEtatCivil,
-        @NotBlank String roleName,
         LocalDate dateNaissance,
         @NotBlank String prenom,
         @NotBlank String nom,
         @NotBlank @Email String email,
-        String adresse
+        String adresse,
+        @NotEmpty List<@NotBlank String> roles
 ) { }

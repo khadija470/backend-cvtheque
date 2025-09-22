@@ -27,11 +27,6 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import java.time.LocalDate;
-import java.util.*;
-import java.util.stream.Collectors;
-
 import static com.aconids.cvtheque.user.specs.UtilisateurSpecifications.*;
 @Service
 @RequiredArgsConstructor
@@ -58,9 +53,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         );
         // 2) IAM: assignation rôle(s) — utilise op: "add"
         try {
-        if (dto.roleName() != null && !dto.roleName().isBlank()) {
-                iam.addUserToRole(dto.matricule(), dto.roleName());
-            }
+                iam.addUserToRoles(dto.matricule(), dto.roles());
         } catch (DomainException e) {
             // compensation IAM si l’assignation échoue
             iam.deleteRemoteUserById(iamId);
@@ -469,6 +462,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         String newEmail = dto.email().toLowerCase();
         if (!current.getEmail().equalsIgnoreCase(newEmail) && repo.existsByEmailIgnoreCase(newEmail))
             throw new DomainException("utilisateur.duplicate.email");
+        //IAM
         iam.updateUserAttributes(current.getMatricule(), dto.prenom(), dto.nom(), newEmail, dto.telephone());
         // DB
         com.aconids.cvtheque.user.model.Service service = serviceRepository.findById(dto.idService())

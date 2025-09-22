@@ -9,6 +9,5 @@ public record RequestUtilisateurUpdateDto(
         Long idService,
         Long idEtatCivil,
         Long id,
-        LocalDate dateNaissance,
-        String roleName
+        LocalDate dateNaissance
 ) {}
