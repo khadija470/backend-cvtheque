@@ -12,12 +12,8 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.aconids.cvtheque.profiles.resources.responses.ProfilePageResponse;
-
-import java.net.URI;
 @RestController
 @RequestMapping("/api/utilisateurs")
 @RequiredArgsConstructor
@@ -45,7 +41,7 @@ public class UtilisateurController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{matricule}")
+    @PutMapping
     public ResponseEntity<ResponseUtilisateurDto> update(
             @RequestBody @Valid RequestUtilisateurUpdateDto body) {
         return ResponseEntity.ok(service.update(body));
