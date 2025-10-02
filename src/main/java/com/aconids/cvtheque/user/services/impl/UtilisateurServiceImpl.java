@@ -45,27 +45,26 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     public ResponseUtilisateurDto createUser(RequestUtilisateurDto dto) {
         if (repo.existsByEmailIgnoreCase(dto.email()))
             throw new DomainException("utilisateur.duplicate.email");
-        repo.findByMatricule(dto.matricule()).ifPresent(u -> { throw new DomainException("utilisateur.duplicate.matricule"); });
-        // 1) IAM: création
-        String iamId = iam.createRemoteUser(
-                dto.matricule(), dto.prenom(), dto.nom(),
-                dto.email().toLowerCase(), dto.telephone()
-        );
-        // 2) IAM: assignation rôle(s) — utilise op: "add"
+        repo.findByMatricule(dto.matricule())
+                .ifPresent(u -> { throw new DomainException("utilisateur.duplicate.matricule"); });
+
+        // 0) Valider d’abord les références DB
+        var service = serviceRepository.findById(dto.idService())
+                .orElseThrow(() -> new DomainException("service.notFound"));
+        var etatCivil = etatCivilRepository.findById(dto.idEtatCivil())
+                .orElseThrow(() -> new DomainException("etatcivil.notFound"));
+
+        String iamId = null;
         try {
-                iam.addUserToRoles(dto.matricule(), dto.roles());
-        } catch (DomainException e) {
-            // compensation IAM si l’assignation échoue
-            iam.deleteRemoteUserById(iamId);
-            throw e;
-        }
-        // 3) DB: persist uniquement après IAM OK
-        try {
-            com.aconids.cvtheque.user.model.Service service = serviceRepository.findById(dto.idService())
-                    .orElseThrow(() -> new IllegalArgumentException("service.notFound"));
-            EtatCivil etatCivil = etatCivilRepository.findById(dto.idEtatCivil())
-                    .orElseThrow(() -> new IllegalArgumentException("etatcivil.notFound"));
-            Utilisateur entity = Utilisateur.builder()
+            // 1) IAM: création + rôles
+            iamId = iam.createRemoteUser(
+                    dto.matricule(), dto.prenom(), dto.nom(),
+                    dto.email().toLowerCase(), dto.telephone()
+            );
+            iam.addUserToRoles(dto.matricule(), dto.roles());
+
+            // 2) Persist
+            var entity = Utilisateur.builder()
                     .matricule(dto.matricule())
                     .prenom(dto.prenom())
                     .nom(dto.nom())
@@ -76,24 +75,24 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
                     .dateNaissance(dto.dateNaissance())
                     .actif(true)
                     .build();
-            Utilisateur saved = repo.save(entity);
+
+            var saved = repo.save(entity);
             return new ResponseUtilisateurDto(
-                    saved.getId(),
-                    saved.getPrenom(),
-                    saved.getNom(),
-                    saved.getEmail(),
-                    saved.getTelephone(),
-                    saved.getMatricule(),
-                    saved.isActif(),
-                    saved.getService().getId(),
-                    saved.getService().getNom()
+                    saved.getId(), saved.getPrenom(), saved.getNom(), saved.getEmail(),
+                    saved.getTelephone(), saved.getMatricule(), saved.isActif(),
+                    saved.getService().getId(), saved.getService().getNom()
             );
-        } catch (Exception dbEx) {
-            // compensation IAM si la DB échoue
-            iam.deleteRemoteUserById(iamId);
+
+        } catch (DomainException e) {
+            // si IAM déjà créé, compenser
+            if (iamId != null) iam.deleteRemoteUserById(iamId);
+            throw e; // conserve et remonte le message précis (ex: ...notFound)
+        } catch (Exception ex) {
+            if (iamId != null) iam.deleteRemoteUserById(iamId);
             throw new DomainException("utilisateur.create.failed");
         }
     }
+
 
     @Override
     @Transactional

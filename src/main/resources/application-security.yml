@@ -67,5 +67,5 @@ application:
         CVT-15:
           path: parametrage/service/lister-les-services
           name: Parametrage/Service/Lister les services
-      synchronize: ${SYNC_MANIFEST_SSO:false}
+      synchronize: ${SYNC_MANIFEST_SSO:true}
       repair-groups: ${REPAIR_GROUPS:false}

@@ -7,7 +7,7 @@ public class SsoProperties {
     private String applicationUsername;
     private String applicationPassword;
     private Map<String, String> restServices = new HashMap<>();
-
+    private Map<String, String> soapServices;
     private String iamProviderUrl;
     private String applicationRole;
     private String iamPrincipalAdmin;
@@ -31,4 +31,12 @@ public class SsoProperties {
     public void setApplicationPassword(String v) { this.applicationPassword = v; }
     public Map<String, String> getRestServices() { return restServices; }
     public void setRestServices(Map<String, String> v) { this.restServices = v; }
+
+    public Map<String, String> getSoapServices() {
+        return soapServices;
+    }
+
+    public void setSoapServices(Map<String, String> soapServices) {
+        this.soapServices = soapServices;
+    }
 }
